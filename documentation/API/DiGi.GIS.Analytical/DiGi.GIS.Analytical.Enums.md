@@ -196,13 +196,13 @@ No front wall was chosen\.
 
 `AddressPoint` 1
 
-The external wall nearest the address point of the building\.
+The external wall nearest the address point of the building, among those wide enough for the entrance door\.
 
 <a name='DiGi.GIS.Analytical.Enums.FrontWallRule.LongestEdge'></a>
 
 `LongestEdge` 2
 
-The longest unrestricted external wall of the ground storey, used when no address point is given\.
+The longest unrestricted external wall of the ground storey, among those wide enough for the entrance door; used when no address point is given\.
 
 <a name='DiGi.GIS.Analytical.Enums.LOD'></a>
 

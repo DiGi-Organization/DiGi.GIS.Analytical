@@ -32,7 +32,7 @@ namespace DiGi.GIS.Analytical
         /// <para><b>Storeys.</b> Openings are placed per storey band (<see cref="Query.StoreyBands"/>), never assuming that one space is one storey, so an unsplit 3D model and a building with no storey count get windows on every storey. Every band uses the same positions along a wall where its allowed walls are the same, so windows stack.</para>
         /// <para><b>Windows.</b> The target of a band is the daylight ratio times the habitable floor fraction times the footprint area, as glazed area in the clear of the frames. It is split over the living-room, kitchen and bathroom sizes by the room mix of the building type (a use the set lists as windowless gives its share to the living room) and interleaved by largest remainder. Where the regime has a maximum glazed area A0max and the window U-value reaches its threshold, the windows are cut to it. The windows are distributed over the allowed walls in proportion to their usable length, the front wall and every road-frontage wall weighted by the street façade weight; spaced evenly, keeping the corner margin and the minimum pier, and snapped to the façade module of a large-panel set where it fits. The sill is the size's own, raised on upper storeys to the option sill (or the high sill above 25 m) and to keep the interstorey strip above the openings below; a window whose head would not clear the band top less the head clearance falls back to the tallest narrower size that fits. What does not fit is the band's shortfall, reported, not an error.</para>
         /// <para><b>Walls.</b> A wall carrying <see cref="ComponentParameter.PartyWall"/> (split beforehand by <c>DiGi.Analytical.Building.Modify.SplitPartyWalls</c>) or too short for the narrowest window gets nothing, and the result records why.</para>
-        /// <para><b>Doors.</b> The front wall is the external ground-storey wall nearest the address point, else the longest unrestricted one. A single-family or terraced building gets one entrance door centred on it; any other building one staircase entrance door per staircase spacing, each with a staircase window above it on every upper storey, outside the daylight target. A door below the § 62 clear size is reported, not resized.</para>
+        /// <para><b>Doors.</b> The front wall is the unrestricted ground-storey wall wide enough for the entrance door that is nearest the address point, else the longest such wall; where no wall is wide enough, the nearest or longest one is taken and gets no door. A single-family or terraced building gets one entrance door centred on it; any other building one staircase entrance door per staircase spacing, each with a staircase window above it on every upper storey, outside the daylight target. A door below the § 62 clear size is reported, not resized.</para>
         /// <para><b>Constructions.</b> Each distinct size gets one construction (<c>Regulation.Create.WindowConstruction</c> or <c>DoorConstruction</c>), named after its kind and size, carrying the declared U-value, g and τv of the library construction of its role. Identifiers are derived from stable keys, so the same model and input give the same openings.</para>
         /// <para><b>Envelope constructions.</b> The same construction set also gives the envelope its constructions (DiGi-Organization/DiGi.GIS.Analytical#11, phase D): a wall carrying <see cref="ComponentParameter.PartyWall"/> takes PartyWall, a wall of the external shell ExternalWall and any other wall InternalWall, a roof FlatRoof below a tilt of 5 degrees of its shell face against the world up axis and otherwise Roof, the lowest floor GroundFloor - or FloorOverUnheated when the run's floor boundary is <c>Cellar</c> - and every other floor IntermediateFloor. Each distinct construction is imported once with <c>BuildingModel.Update(ConstructionRelationCluster, IConstruction)</c> before it is assigned; a role the library has no construction for leaves the component untouched and is reported in <see cref="OpeningGenerationResult.MissingConstructionRoles"/>. The step is skipped when <see cref="OpeningGenerationOptions.AssignEnvelopeConstructions"/> is false.</para>
         /// <para><b>Neighbours.</b> When neighbours are given, every external wall is measured against them first, by <see cref="Query.WallOpeningResults(BuildingModel, IEnumerable{BuildingModel?}?, OpeningGenerationOptions, BuildingGeneralFunction?, double)"/>: a wall closer to a facing neighbour than § 271 allows gets no openings at all (<see cref="WallOpeningRestriction.FireSeparation"/>), and a wall with an obstructing object inside the 60 degree sector of § 13 gets no windows of rooms for people, while its entrance door and staircase window stay allowed (<see cref="WallOpeningRestriction.Obstruction"/>). Both reasons are reported in <see cref="OpeningGenerationResult.WallOpeningRestrictions"/>.</para>
@@ -447,7 +447,12 @@ namespace DiGi.GIS.Analytical
                 return placed;
             }
 
-            // The front wall: the unrestricted ground-storey segment nearest the address point, else the longest one.
+            OpeningKind openingKind_Door = singleFamily ? OpeningKind.EntranceDoor : OpeningKind.StaircaseEntranceDoor;
+            RoomUse roomUse_Door = singleFamily ? RoomUse.Other : RoomUse.Staircase;
+            OpeningSize? openingSize_Door = openingSizeSet.GetOpeningSize(openingKind_Door, roomUse_Door);
+
+            // The front wall: the unrestricted ground-storey segment nearest the address point, else the longest one,
+            // among those that hold the entrance door; a segment too narrow for it is taken only when none holds it (DiGi-Organization/DiGi.GIS.Analytical#5).
             Range<double>? band_Ground = bands.Count > 0 ? bands[0] : null;
             int index_Front = -1;
             FrontWallRule frontWallRule = FrontWallRule.Undefined;
@@ -455,6 +460,7 @@ namespace DiGi.GIS.Analytical
             if (band_Ground is not null)
             {
                 double best = double.NaN;
+                bool fits_Best = false;
                 for (int i = 0; i < segments_Ordered.Count; i++)
                 {
                     if (SegmentWall(i, band_Ground) is not (IWall, bool, bool) tuple_Wall || tuple_Wall.Restricted)
@@ -462,23 +468,34 @@ namespace DiGi.GIS.Analytical
                         continue;
                     }
 
+                    bool fits = openingSize_Door is not null && segments_Ordered[i].End - segments_Ordered[i].Start - (2 * openingGenerationOptions.CornerMargin) >= openingSize_Door.Width;
+                    if (fits_Best && !fits)
+                    {
+                        continue;
+                    }
+
+                    // The first segment that holds the door replaces any taken before it, whatever its distance.
+                    bool replace = index_Front == -1 || (fits && !fits_Best);
+
                     Point3D point3D_Start = Point(i, segments_Ordered[i].Start, 0);
                     Point3D point3D_End = Point(i, segments_Ordered[i].End, 0);
                     if (point2D_Address is not null)
                     {
                         double distance = new Segment2D(new Point2D(point3D_Start.X, point3D_Start.Y), new Point2D(point3D_End.X, point3D_End.Y)).Distance(point2D_Address);
-                        if (double.IsNaN(best) || distance < best - tolerance)
+                        if (replace || distance < best - tolerance)
                         {
                             best = distance;
+                            fits_Best = fits;
                             index_Front = i;
                         }
                     }
                     else
                     {
                         double length = segments_Ordered[i].End - segments_Ordered[i].Start;
-                        if (double.IsNaN(best) || length > best + tolerance)
+                        if (replace || length > best + tolerance)
                         {
                             best = length;
+                            fits_Best = fits;
                             index_Front = i;
                         }
                     }
@@ -498,8 +515,6 @@ namespace DiGi.GIS.Analytical
             double head_Door = double.NaN;
             if (index_Front != -1 && band_Ground is not null && SegmentWall(index_Front, band_Ground) is (IWall, bool, bool) tuple_Front)
             {
-                OpeningKind openingKind_Door = singleFamily ? OpeningKind.EntranceDoor : OpeningKind.StaircaseEntranceDoor;
-                OpeningSize? openingSize_Door = openingSizeSet.GetOpeningSize(openingKind_Door, singleFamily ? RoomUse.Other : RoomUse.Staircase);
                 double start_Front = segments_Ordered[index_Front].Start;
                 double end_Front = segments_Ordered[index_Front].End;
                 double length_Front = end_Front - start_Front;
@@ -515,7 +530,7 @@ namespace DiGi.GIS.Analytical
                             continue;
                         }
 
-                        if (Place(openingSize_Door, singleFamily ? RoomUse.Other : RoomUse.Staircase, index_Front, 0, tuple_Front.Wall, left, band_Ground.Min))
+                        if (Place(openingSize_Door, roomUse_Door, index_Front, 0, tuple_Front.Wall, left, band_Ground.Min))
                         {
                             doorCount++;
                             intervals_Reserved.Add((left - openingGenerationOptions.MinimumPier, left + openingSize_Door.Width + openingGenerationOptions.MinimumPier));

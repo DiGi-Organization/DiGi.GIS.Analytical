@@ -14,12 +14,12 @@ namespace DiGi.GIS.Analytical.Enums
         [Description("Undefined")] Undefined,
 
         /// <summary>
-        /// The external wall nearest the address point of the building.
+        /// The external wall nearest the address point of the building, among those wide enough for the entrance door.
         /// </summary>
         [Description("Address point")] AddressPoint,
 
         /// <summary>
-        /// The longest unrestricted external wall of the ground storey, used when no address point is given.
+        /// The longest unrestricted external wall of the ground storey, among those wide enough for the entrance door; used when no address point is given.
         /// </summary>
         [Description("Longest edge")] LongestEdge,
     }
