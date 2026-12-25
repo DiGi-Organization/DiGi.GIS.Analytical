@@ -59,7 +59,7 @@ namespace DiGi.GIS.Analytical.Solar
             CancellationToken cancellationToken = parallelOptions?.CancellationToken ?? CancellationToken.None;
             cancellationToken.ThrowIfCancellationRequested();
 
-            SolarHourSeries? solarHourSeries = weather.SolarHourSeries(shadingModel.Coordinates, shadingModel.UTC);
+            SolarHourSeries? solarHourSeries = weather.SolarHourSeries(shadingModel.Coordinates, shadingModel.UTC, cancellationToken);
             if (solarHourSeries is null)
             {
                 return null;

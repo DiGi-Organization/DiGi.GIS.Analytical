@@ -6,6 +6,7 @@ using DiGi.Weather;
 using DiGi.Weather.Classes;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace DiGi.GIS.Analytical.Solar
 {
@@ -18,8 +19,10 @@ namespace DiGi.GIS.Analytical.Solar
         /// <param name="weather">The weather series.</param>
         /// <param name="coordinates">The location of the site.</param>
         /// <param name="uTC">The fixed UTC offset the sun is positioned with - the shading model's, so that the solve and a rebuild of its stored result see the same sun.</param>
+        /// <param name="cancellationToken">Cancels the calculation: checked at every weather record and every hour of the sun (DiGi-Organization/DiGi.GIS.Analytical#21).</param>
         /// <returns>The series, or null when an input is missing, the coordinates are the unstamped (0, 0), or no record is usable.</returns>
-        public static SolarHourSeries? SolarHourSeries(this Weather.Classes.Weather? weather, Coordinates? coordinates, UTC uTC)
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
+        public static SolarHourSeries? SolarHourSeries(this Weather.Classes.Weather? weather, Coordinates? coordinates, UTC uTC, CancellationToken cancellationToken = default)
         {
             // (0, 0) is the default of an unstamped BuildingInformation, not a location in Poland.
             IList<WeatherRecord>? weatherRecords = weather?.WeatherRecords;
@@ -37,6 +40,8 @@ namespace DiGi.GIS.Analytical.Solar
             HashSet<DateTime> dateTimes_Unique = [];
             foreach (WeatherRecord weatherRecord in weatherRecords)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (weatherRecord is null)
                 {
                     continue;
@@ -74,6 +79,8 @@ namespace DiGi.GIS.Analytical.Solar
             bool[] sunUps = new bool[count];
             for (int i = 0; i < count; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 sunDirections[i] = DiGi.Solar.Query.SunDirection(coordinates, uTC, dateTimes[i], true);
                 sunUps[i] = DiGi.Solar.Query.SunDirection(coordinates, uTC, dateTimes[i], false) is not null;
             }

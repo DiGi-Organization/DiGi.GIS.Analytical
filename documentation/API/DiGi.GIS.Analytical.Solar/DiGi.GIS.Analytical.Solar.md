@@ -61,40 +61,51 @@ The surfaces in their stored form\.
 [DiGi\.GIS\.Classes\.BuildingSolarRadiationResult](https://learn.microsoft.com/en-us/dotnet/api/digi.gis.classes.buildingsolarradiationresult 'DiGi\.GIS\.Classes\.BuildingSolarRadiationResult')  
 The result, or null when the model carries no reference, no surface is given, or a surface has no stored shading factors of a whole reference year \- such a result cannot be stored\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC)'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC,System.Threading.CancellationToken)'></a>
 
-## Create\.SolarHourSeries\(this Weather, Coordinates, UTC\) Method
+## Create\.SolarHourSeries\(this Weather, Coordinates, UTC, CancellationToken\) Method
 
 Builds the hourly weather and sun of a site from a weather series: one hour per weather record that carries all three radiation readings, mapped to the solar reference year \([SolarReferenceDateTime\(this DateTime\)](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Query.SolarReferenceDateTime(thisSystem.DateTime) 'DiGi\.GIS\.Analytical\.Solar\.Query\.SolarReferenceDateTime\(this System\.DateTime\)')\), the first record of each reference hour kept\.
 
 Readings are taken through the DiGi.Weather missing-value helpers (`GlobalHorizontalRadiationValue`, `DirectNormalRadiationValue`, `DiffuseHorizontalRadiationValue`, `AlbedoValue`): a record missing a radiation reading is skipped, and a missing albedo takes the default of `Solar.Query.Albedo`. An EPW file is a [DiGi\.Weather\.Classes\.Weather](https://learn.microsoft.com/en-us/dotnet/api/digi.weather.classes.weather 'DiGi\.Weather\.Classes\.Weather') and is passed as is.
 
 ```csharp
-public static DiGi.GIS.Analytical.Solar.Classes.SolarHourSeries? SolarHourSeries(this DiGi.Weather.Classes.Weather? weather, DiGi.Core.Classes.Coordinates? coordinates, DiGi.Core.Enums.UTC uTC);
+public static DiGi.GIS.Analytical.Solar.Classes.SolarHourSeries? SolarHourSeries(this DiGi.Weather.Classes.Weather? weather, DiGi.Core.Classes.Coordinates? coordinates, DiGi.Core.Enums.UTC uTC, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC).weather'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC,System.Threading.CancellationToken).weather'></a>
 
 `weather` [DiGi\.Weather\.Classes\.Weather](https://learn.microsoft.com/en-us/dotnet/api/digi.weather.classes.weather 'DiGi\.Weather\.Classes\.Weather')
 
 The weather series\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC).coordinates'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC,System.Threading.CancellationToken).coordinates'></a>
 
 `coordinates` [DiGi\.Core\.Classes\.Coordinates](https://learn.microsoft.com/en-us/dotnet/api/digi.core.classes.coordinates 'DiGi\.Core\.Classes\.Coordinates')
 
 The location of the site\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC).uTC'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC,System.Threading.CancellationToken).uTC'></a>
 
 `uTC` [DiGi\.Core\.Enums\.UTC](https://learn.microsoft.com/en-us/dotnet/api/digi.core.enums.utc 'DiGi\.Core\.Enums\.UTC')
 
 The fixed UTC offset the sun is positioned with \- the shading model's, so that the solve and a rebuild of its stored result see the same sun\.
 
+<a name='DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+Cancels the calculation: checked at every weather record and every hour of the sun \(DiGi\-Organization/DiGi\.GIS\.Analytical\#21\)\.
+
 #### Returns
 [SolarHourSeries](DiGi.GIS.Analytical.Solar.Classes.md#DiGi.GIS.Analytical.Solar.Classes.SolarHourSeries 'DiGi\.GIS\.Analytical\.Solar\.Classes\.SolarHourSeries')  
 The series, or null when an input is missing, the coordinates are the unstamped \(0, 0\), or no record is usable\.
+
+#### Exceptions
+
+[System\.OperationCanceledException](https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception 'System\.OperationCanceledException')  
+The [cancellationToken](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Create.SolarHourSeries(thisDiGi.Weather.Classes.Weather,DiGi.Core.Classes.Coordinates,DiGi.Core.Enums.UTC,System.Threading.CancellationToken).cancellationToken 'DiGi\.GIS\.Analytical\.Solar\.Create\.SolarHourSeries\(this DiGi\.Weather\.Classes\.Weather, DiGi\.Core\.Classes\.Coordinates, DiGi\.Core\.Enums\.UTC, System\.Threading\.CancellationToken\)\.cancellationToken') was cancelled\.
 
 <a name='DiGi.GIS.Analytical.Solar.Create.SolarShadingSolverOptions()'></a>
 

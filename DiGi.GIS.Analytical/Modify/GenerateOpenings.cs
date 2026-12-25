@@ -13,6 +13,7 @@ using DiGi.GIS.Classes;
 using DiGi.GIS.Enums;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Globalization;
 using Regulation = DiGi.Analytical.Building.Regulation;
 
@@ -45,13 +46,25 @@ namespace DiGi.GIS.Analytical
         /// <param name="constructionLibrary">The construction library, or null for <c>Regulation.Query.EmbeddedConstructionLibrary_PL()</c>. A batch caller passes it to read it once.</param>
         /// <param name="openingSizeLibrary">The opening-size library, or null for <c>Regulation.Create.OpeningSizeLibrary_PL()</c>. A batch caller passes it to create it once.</param>
         /// <param name="tolerance">The distance tolerance.</param>
+        /// <param name="cancellationToken">Cancels the generation: checked between the rules, at every wall, storey band and opening (DiGi-Organization/DiGi.GIS.Analytical#21). A cancelled call leaves <paramref name="buildingModel"/> partly changed, so pass a copy that can be thrown away.</param>
         /// <returns>What was placed and what could not be, or null when the model is null or no opening-size set matches the building.</returns>
-        public static OpeningGenerationResult? GenerateOpenings(this BuildingModel? buildingModel, Building2D? building2D, OpeningGenerationInput? openingGenerationInput, IEnumerable<BuildingModel?>? buildingModels_Neighbour = null, ConstructionLibrary? constructionLibrary = null, OpeningSizeLibrary? openingSizeLibrary = null, double tolerance = Core.Constants.Tolerance.Distance)
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
+        public static OpeningGenerationResult? GenerateOpenings(
+            this BuildingModel? buildingModel,
+            Building2D? building2D,
+            OpeningGenerationInput? openingGenerationInput,
+            IEnumerable<BuildingModel?>? buildingModels_Neighbour = null,
+            ConstructionLibrary? constructionLibrary = null,
+            OpeningSizeLibrary? openingSizeLibrary = null,
+            double tolerance = Core.Constants.Tolerance.Distance,
+            CancellationToken cancellationToken = default)
         {
             if (buildingModel is null)
             {
                 return null;
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             // A prediction that only bounds the year built is replaced by the fallback year before the year selects anything (DiGi-Organization/DiGi.GIS.Analytical#16).
             (short? yearBuilt, YearBuiltSource? yearBuiltSource) = Query.CalculationYearBuilt(openingGenerationInput?.YearBuilt, openingGenerationInput?.YearBuiltSource, openingGenerationInput?.OpeningGenerationOptions);
@@ -103,6 +116,8 @@ namespace DiGi.GIS.Analytical
                     }
                 }
             }
+            cancellationToken.ThrowIfCancellationRequested();
+
             BuildingType buildingType = building2D.BuildingType(partyWalls);
             BuildingType buildingType_Lookup = buildingType == BuildingType.Undefined ? BuildingType.MultiFamily : buildingType;
             bool singleFamily = buildingType_Lookup is BuildingType.SingleFamily or BuildingType.Terraced;
@@ -188,6 +203,8 @@ namespace DiGi.GIS.Analytical
             // Facade segments: the external walls grouped by the horizontal line they stand on, so the walls of one edge in every storey share their window positions.
             Dictionary<Guid, WallOpeningRestriction> wallOpeningRestrictions = [];
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             Dictionary<Guid, DiGi.Analytical.Classes.Face> faces = [];
             List<DiGi.Analytical.Classes.Face>? faces_Shell = buildingModel.GetExternalShell(Geometry.Core.Enums.Side.External, tolerance: tolerance)?.PolygonalFaces;
             if (faces_Shell is not null)
@@ -201,6 +218,8 @@ namespace DiGi.GIS.Analytical
                 }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             // Phase D: the envelope takes the constructions of the same set as the openings, and a role the library
             // has no construction for leaves its component untouched and is reported (DiGi-Organization/DiGi.GIS.Analytical#11).
             Dictionary<Guid, ConstructionRole>? missingConstructionRoles = null;
@@ -208,6 +227,8 @@ namespace DiGi.GIS.Analytical
             {
                 missingConstructionRoles = buildingModel.AssignEnvelopeConstructions(constructionLibrary, constructionSet, constructionSet_TypicalAsBuilt, tolerance);
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             Vector3D vector3D_Up = new(0, 0, 1);
             SortedDictionary<(long, long, long, long, long), (Vector3D Direction, Vector3D Normal, double Offset, double Start, double End, List<(IWall Wall, double Bottom, double Top, bool Restricted, bool WindowsRestricted)> Walls)> segments = [];
@@ -219,6 +240,8 @@ namespace DiGi.GIS.Analytical
 
             foreach (IWall wall in walls)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (!faces.TryGetValue(wall.Guid, out DiGi.Analytical.Classes.Face? face) || face.Plane?.Normal?.Unit is not Vector3D vector3D_Normal || vector3D_Up.CrossProduct(vector3D_Normal)?.Unit is not Vector3D vector3D_Direction || face.ExternalEdge?.GetPoints() is not List<Point3D> point3Ds || point3Ds.Count < 3)
                 {
                     wallOpeningRestrictions[wall.Guid] = WallOpeningRestriction.NotExternal;
@@ -387,6 +410,8 @@ namespace DiGi.GIS.Analytical
             // Hosts one opening; its identifier is derived from the model, the segment, the band and the position.
             bool Place(OpeningSize openingSize, RoomUse roomUse, int index_Segment, int index_Band, IWall wall, double s, double z)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (OpeningConstruction(openingSize) is not IOpeningConstruction openingConstruction)
                 {
                     droppedOpeningCount++;
@@ -731,6 +756,8 @@ namespace DiGi.GIS.Analytical
 
             for (int index_Band = 0; index_Band < bands.Count; index_Band++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 Range<double> band = bands[index_Band];
                 double height_Band = band.Max - band.Min;
                 bool heightMismatch = height_Band < openingGenerationOptions.MinimumStoreyHeight - tolerance || height_Band > (openingGenerationOptions.MaximumStoreyHeightFactor * openingSizeSet.StoreyHeight) + tolerance;

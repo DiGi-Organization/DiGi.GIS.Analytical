@@ -5,6 +5,7 @@ using DiGi.GIS.Analytical.Solar;
 using DiGi.GIS.Classes;
 using DiGi.GIS.Enums;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace DiGi.GIS.Analytical.Energy
 {
@@ -25,7 +26,9 @@ namespace DiGi.GIS.Analytical.Energy
         /// <param name="weather">The weather of the solar result, or of the building's site when it has none. This value can be null.</param>
         /// <param name="heatDemandContext">The libraries, the climate-zone map and the options shared by the batch. This value can be null.</param>
         /// <param name="tolerance">The distance tolerance.</param>
+        /// <param name="cancellationToken">Cancels the calculation: a cancel stops the calculation inside the building, at the next step, hour, surface or opening, instead of letting it run to its end (DiGi-Organization/DiGi.GIS.Analytical#21).</param>
         /// <returns>The result, of the preparation's input variant (<see cref="Enums.HeatDemandInputVariant.Generated"/>) and the engine's method and version, or null when the model, the 2D building or the weather is null, no opening-size set matches the building, or the heat demand cannot be calculated (no heated space, no heat-loss element, a month without a valid temperature).</returns>
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
         public static BuildingHeatDemandResult? BuildingHeatDemandResult(
             this BuildingModel? buildingModel,
             Building2D? building2D,
@@ -35,7 +38,8 @@ namespace DiGi.GIS.Analytical.Energy
             BuildingSolarRadiationResult? buildingSolarRadiationResult,
             Weather.Classes.Weather? weather,
             HeatDemandContext? heatDemandContext,
-            double tolerance = Core.Constants.Tolerance.Distance)
+            double tolerance = Core.Constants.Tolerance.Distance,
+            CancellationToken cancellationToken = default)
         {
             HeatDemandPreparationResult? heatDemandPreparationResult = buildingModel.HeatDemandPreparationResult(
                 building2D,
@@ -45,7 +49,8 @@ namespace DiGi.GIS.Analytical.Energy
                 buildingSolarRadiationResult,
                 weather,
                 heatDemandContext,
-                tolerance);
+                tolerance,
+                cancellationToken);
             if (heatDemandPreparationResult is null)
             {
                 return null;
@@ -64,7 +69,8 @@ namespace DiGi.GIS.Analytical.Energy
                 heatDemandPreparationResult.MonthlyClimate,
                 openingGenerationResult.TypologyData,
                 heatDemandContext?.HeatDemandOptions,
-                tolerance);
+                tolerance,
+                cancellationToken);
             if (heatDemandResult is null)
             {
                 return null;

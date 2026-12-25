@@ -7,6 +7,7 @@ using DiGi.GIS.Analytical.Energy.Classes;
 using DiGi.GIS.Analytical.Solar;
 using DiGi.GIS.Classes;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace DiGi.GIS.Analytical.Energy
 {
@@ -31,7 +32,9 @@ namespace DiGi.GIS.Analytical.Energy
         /// <param name="weather">The weather of the solar result, or of the building's site when it has none. This value can be null.</param>
         /// <param name="heatDemandContext">The libraries, the climate-zone map and the options shared by the batch. This value can be null.</param>
         /// <param name="tolerance">The distance tolerance.</param>
+        /// <param name="cancellationToken">Cancels the calculation: checked between the steps and inside the opening generation and the climate (DiGi-Organization/DiGi.GIS.Analytical#21).</param>
         /// <returns>The preparation, of input variant <see cref="Enums.HeatDemandInputVariant.Generated"/>, or null when the model, the 2D building or the weather is null, or no opening-size set matches the building. <see cref="HeatDemandPreparationResult.MonthlyClimate"/> is null when the weather holds no record - the model, the openings and the internal conditions are still prepared, so the exporter still gets them.</returns>
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
         public static HeatDemandPreparationResult? HeatDemandPreparationResult(
             this BuildingModel? buildingModel,
             Building2D? building2D,
@@ -41,12 +44,15 @@ namespace DiGi.GIS.Analytical.Energy
             BuildingSolarRadiationResult? buildingSolarRadiationResult,
             Weather.Classes.Weather? weather,
             HeatDemandContext? heatDemandContext,
-            double tolerance = Core.Constants.Tolerance.Distance)
+            double tolerance = Core.Constants.Tolerance.Distance,
+            CancellationToken cancellationToken = default)
         {
             if (buildingModel is null || building2D is null || weather is null)
             {
                 return null;
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             // An isolated copy, so the split below leaves the stored model untouched.
             BuildingModel buildingModel_Temp = new(buildingModel);
@@ -61,10 +67,12 @@ namespace DiGi.GIS.Analytical.Energy
                 }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             ConstructionLibrary? constructionLibrary = heatDemandContext?.ConstructionLibrary ?? DiGi.Analytical.Building.Regulation.Query.EmbeddedConstructionLibrary_PL();
 
             OpeningGenerationInput? openingGenerationInput = heatDemandInput?.OpeningGenerationInput;
-            OpeningGenerationResult? openingGenerationResult = buildingModel_Temp.GenerateOpenings(building2D, openingGenerationInput, buildingModels_Neighbour_Temp, constructionLibrary, heatDemandContext?.OpeningSizeLibrary, tolerance);
+            OpeningGenerationResult? openingGenerationResult = buildingModel_Temp.GenerateOpenings(building2D, openingGenerationInput, buildingModels_Neighbour_Temp, constructionLibrary, heatDemandContext?.OpeningSizeLibrary, tolerance, cancellationToken);
             if (openingGenerationResult is null)
             {
                 return null;
@@ -78,7 +86,7 @@ namespace DiGi.GIS.Analytical.Energy
                 climateZone = building2D.ClimateZone(heatDemandContext?.ClimateZoneMap, tolerance);
             }
 
-            DiGi.Analytical.Building.Energy.Classes.MonthlyClimate? monthlyClimate = buildingModel_Temp.MonthlyClimate(buildingModel, buildingInformation, buildingSolarRadiationResult, weather, climateZone, out int matchedSurfaceCount, out int unshadedSurfaceCount, tolerance);
+            DiGi.Analytical.Building.Energy.Classes.MonthlyClimate? monthlyClimate = buildingModel_Temp.MonthlyClimate(buildingModel, buildingInformation, buildingSolarRadiationResult, weather, climateZone, out int matchedSurfaceCount, out int unshadedSurfaceCount, tolerance, cancellationToken);
 
             // The usage source of the first space that has one: every space of a building gets the same condition.
             string? usageSource = null;

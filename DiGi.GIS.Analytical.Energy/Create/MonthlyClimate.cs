@@ -13,6 +13,7 @@ using DiGi.GIS.Classes;
 using DiGi.Weather;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Globalization;
 
 namespace DiGi.GIS.Analytical.Energy
@@ -37,7 +38,9 @@ namespace DiGi.GIS.Analytical.Energy
         /// <param name="matchedSurfaceCount">The number of split pieces matched to the stored surface of their wall.</param>
         /// <param name="unshadedSurfaceCount">The number of surfaces that took the unshaded irradiation.</param>
         /// <param name="tolerance">The distance tolerance of the external shell.</param>
+        /// <param name="cancellationToken">Cancels the calculation: checked in the sun series and at every surface (DiGi-Organization/DiGi.GIS.Analytical#21).</param>
         /// <returns>The monthly climate, or null when the model or the weather is null or the weather holds no record.</returns>
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
         public static DiGi.Analytical.Building.Energy.Classes.MonthlyClimate? MonthlyClimate(
             this BuildingModel? buildingModel,
             BuildingModel? buildingModel_Solar,
@@ -47,7 +50,8 @@ namespace DiGi.GIS.Analytical.Energy
             ClimateZone climateZone,
             out int matchedSurfaceCount,
             out int unshadedSurfaceCount,
-            double tolerance = Core.Constants.Tolerance.Distance)
+            double tolerance = Core.Constants.Tolerance.Distance,
+            CancellationToken cancellationToken = default)
         {
             matchedSurfaceCount = 0;
             unshadedSurfaceCount = 0;
@@ -63,7 +67,7 @@ namespace DiGi.GIS.Analytical.Energy
                 return null;
             }
 
-            SolarHourSeries? solarHourSeries = buildingInformation is null ? null : weather.SolarHourSeries(buildingInformation.Coordinates, buildingInformation.UTC);
+            SolarHourSeries? solarHourSeries = buildingInformation is null ? null : weather.SolarHourSeries(buildingInformation.Coordinates, buildingInformation.UTC, cancellationToken);
 
             // The stored surfaces by the identifier of their component. The reference a solve writes names the component's type as well,
             // and the shell updater of the party-wall split rebuilds a CurveWall as a SurfaceWall under the same identifier, so only the identifier is compared.
@@ -87,6 +91,8 @@ namespace DiGi.GIS.Analytical.Energy
             {
                 foreach (IWall wall in walls_Solar)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     if (DiGi.Analytical.Building.Query.Surface3D(wall) is IPolygonalFace3D polygonalFace3D && polygonalFace3D.Plane?.Normal?.Unit is Vector3D vector3D_Normal && surfaceSolarRadiations.ContainsKey(wall.Guid))
                     {
                         faces_Solar.Add((polygonalFace3D, vector3D_Normal, wall.Guid));
@@ -121,6 +127,8 @@ namespace DiGi.GIS.Analytical.Energy
 
                 foreach (DiGi.Analytical.Classes.Face face in faces)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     IUniqueReference? uniqueReference = face.UniqueReference;
                     if (uniqueReference is not GuidReference guidReference || !components.TryGetValue(guidReference.Guid, out IComponent? component))
                     {

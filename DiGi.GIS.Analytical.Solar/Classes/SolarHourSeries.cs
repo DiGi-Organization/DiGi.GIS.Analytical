@@ -5,7 +5,7 @@ namespace DiGi.GIS.Analytical.Solar.Classes
 {
     /// <summary>
     /// Holds the hourly weather and sun of one site, shared by every receiving surface of a building: one element per weather hour, in weather order.
-    /// <para>Both the solve and the rebuild of a stored result aggregate through it (<see cref="Create.SurfaceSolarRadiation(SolarHourSeries?, string?, double, Vector3D?, double, double, System.Collections.Generic.IList{double}?)"/>), so the two read every hour identically. Built by <see cref="Create.SolarHourSeries(Weather.Classes.Weather?, Core.Classes.Coordinates?, Core.Enums.UTC)"/>.</para>
+    /// <para>Both the solve and the rebuild of a stored result aggregate through it (<see cref="Create.SurfaceSolarRadiation(SolarHourSeries?, string?, double, Vector3D?, double, double, System.Collections.Generic.IList{double}?)"/>), so the two read every hour identically. Built by <see cref="Create.SolarHourSeries(Weather.Classes.Weather?, Core.Classes.Coordinates?, Core.Enums.UTC, System.Threading.CancellationToken)"/>.</para>
     /// </summary>
     public class SolarHourSeries
     {
