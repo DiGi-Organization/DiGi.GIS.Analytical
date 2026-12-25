@@ -26,14 +26,19 @@ namespace DiGi.GIS.Analytical.Solar
         /// <param name="weather">The weather series; an EPW file is passed as is.</param>
         /// <param name="shadingSolverOptions">The solver options (<see cref="SolarShadingSolverOptions"/>); their time series is replaced by the reference hours.</param>
         /// <param name="log">Receives one line of timings, or null.</param>
+        /// <param name="cancellationToken">Cancels the solve while it runs: it stops at the next sun direction, view patch or surface in work (DiGi-Organization/DiGi.Solar#17).</param>
         /// <returns>One surface per receiving surface the model holds, or null when an input is missing, the model is unstamped, the weather holds no usable hour or the solve fails.</returns>
-        public static List<GIS.Classes.SurfaceSolarRadiation>? SurfaceSolarRadiations(this ShadingModel? shadingModel, IDictionary<string, Vector3D>? normals, Weather.Classes.Weather? weather, ShadingSolverOptions? shadingSolverOptions, Action<string>? log = null)
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
+        public static List<GIS.Classes.SurfaceSolarRadiation>? SurfaceSolarRadiations(this ShadingModel? shadingModel, IDictionary<string, Vector3D>? normals, Weather.Classes.Weather? weather, ShadingSolverOptions? shadingSolverOptions, Action<string>? log = null, CancellationToken cancellationToken = default)
         {
-            return SurfaceSolarRadiations(shadingModel, normals, weather, shadingSolverOptions, log, null);
+            ParallelOptions parallelOptions = DiGi.Core.Create.ParallelOptions();
+            parallelOptions.CancellationToken = cancellationToken;
+
+            return SurfaceSolarRadiations(shadingModel, normals, weather, shadingSolverOptions, log, parallelOptions);
         }
 
         /// <summary>
-        /// Solves the solar radiation of every receiving surface of a shading model over a weather series, in the stored form, running the shading solver's and the view factors' loops over the receivers with the given parallel options - see <see cref="SurfaceSolarRadiations(ShadingModel?, IDictionary{string, Vector3D}?, Weather.Classes.Weather?, ShadingSolverOptions?, Action{string}?)"/> for the method.
+        /// Solves the solar radiation of every receiving surface of a shading model over a weather series, in the stored form, running the shading solver's and the view factors' loops over the receivers with the given parallel options - see <see cref="SurfaceSolarRadiations(ShadingModel?, IDictionary{string, Vector3D}?, Weather.Classes.Weather?, ShadingSolverOptions?, Action{string}?, CancellationToken)"/> for the method.
         /// <para>A caller that solves several models at once passes them all one <see cref="ParallelOptions"/> with a shared, concurrency-limited <see cref="ParallelOptions.TaskScheduler"/>, so their loops share the cores instead of each claiming them (DiGi-Organization/DiGi.GIS.PostgreSQL#167). The result does not depend on the options.</para>
         /// </summary>
         /// <param name="shadingModel">The shading model, stamped with its coordinates and UTC offset.</param>
@@ -43,12 +48,16 @@ namespace DiGi.GIS.Analytical.Solar
         /// <param name="log">Receives one line of timings, or null.</param>
         /// <param name="parallelOptions">The options of the loops over the receivers - degree, task scheduler, cancellation token; null uses <c>Core.Create.ParallelOptions()</c>.</param>
         /// <returns>One surface per receiving surface the model holds, or null when an input is missing, the model is unstamped, the weather holds no usable hour or the solve fails.</returns>
+        /// <exception cref="OperationCanceledException">The token of <paramref name="parallelOptions"/> was cancelled.</exception>
         public static List<GIS.Classes.SurfaceSolarRadiation>? SurfaceSolarRadiations(this ShadingModel? shadingModel, IDictionary<string, Vector3D>? normals, Weather.Classes.Weather? weather, ShadingSolverOptions? shadingSolverOptions, Action<string>? log, ParallelOptions? parallelOptions)
         {
             if (shadingModel is null || normals is null)
             {
                 return null;
             }
+
+            CancellationToken cancellationToken = parallelOptions?.CancellationToken ?? CancellationToken.None;
+            cancellationToken.ThrowIfCancellationRequested();
 
             SolarHourSeries? solarHourSeries = weather.SolarHourSeries(shadingModel.Coordinates, shadingModel.UTC);
             if (solarHourSeries is null)
@@ -104,6 +113,8 @@ namespace DiGi.GIS.Analytical.Solar
             {
                 foreach (IShadingElement shadingElement in shadingElements)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     string? reference = shadingElement?.Reference;
                     if (reference is null || !normals.TryGetValue(reference, out Vector3D? normal) || normal is null)
                     {

@@ -208,9 +208,9 @@ The weather series to rebuild for; an EPW file is passed as is\.
 [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[DiGi\.GIS\.Classes\.SurfaceSolarRadiation](https://learn.microsoft.com/en-us/dotnet/api/digi.gis.classes.surfacesolarradiation 'DiGi\.GIS\.Classes\.SurfaceSolarRadiation')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')  
 One surface per stored surface, carrying the stored factors, or null when an input is missing, the weather holds no usable hour, or a stored surface has no normal or no factors\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_)'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken)'></a>
 
-## Create\.SurfaceSolarRadiations\(this ShadingModel, IDictionary\<string,Vector3D\>, Weather, ShadingSolverOptions, Action\<string\>\) Method
+## Create\.SurfaceSolarRadiations\(this ShadingModel, IDictionary\<string,Vector3D\>, Weather, ShadingSolverOptions, Action\<string\>, CancellationToken\) Method
 
 Solves the solar radiation of every receiving surface of a shading model over a weather series, in the stored form: the summary values over the weather and the quantized shading factor of every hour of the solar reference year\.
 
@@ -221,49 +221,60 @@ A surface with a sun-up hour the solver left without a factor carries no stored 
 For the building alone ([SolarRadiusIsolated](DiGi.GIS.Analytical.Solar.Constants.md#DiGi.GIS.Analytical.Solar.Constants.Default.SolarRadiusIsolated 'DiGi\.GIS\.Analytical\.Solar\.Constants\.Default\.SolarRadiusIsolated')) build the shading model with no surrounding buildings; the building still shades and blocks the view of its own surfaces.
 
 ```csharp
-public static System.Collections.Generic.List<DiGi.GIS.Classes.SurfaceSolarRadiation>? SurfaceSolarRadiations(this DiGi.Solar.Classes.ShadingModel? shadingModel, System.Collections.Generic.IDictionary<string,DiGi.Geometry.Spatial.Classes.Vector3D>? normals, DiGi.Weather.Classes.Weather? weather, DiGi.Solar.Classes.ShadingSolverOptions? shadingSolverOptions, System.Action<string>? log=null);
+public static System.Collections.Generic.List<DiGi.GIS.Classes.SurfaceSolarRadiation>? SurfaceSolarRadiations(this DiGi.Solar.Classes.ShadingModel? shadingModel, System.Collections.Generic.IDictionary<string,DiGi.Geometry.Spatial.Classes.Vector3D>? normals, DiGi.Weather.Classes.Weather? weather, DiGi.Solar.Classes.ShadingSolverOptions? shadingSolverOptions, System.Action<string>? log=null, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_).shadingModel'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).shadingModel'></a>
 
 `shadingModel` [DiGi\.Solar\.Classes\.ShadingModel](https://learn.microsoft.com/en-us/dotnet/api/digi.solar.classes.shadingmodel 'DiGi\.Solar\.Classes\.ShadingModel')
 
 The shading model, stamped with its coordinates and UTC offset\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_).normals'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).normals'></a>
 
 `normals` [System\.Collections\.Generic\.IDictionary&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.idictionary-2 'System\.Collections\.Generic\.IDictionary\`2')[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')[,](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.idictionary-2 'System\.Collections\.Generic\.IDictionary\`2')[DiGi\.Geometry\.Spatial\.Classes\.Vector3D](https://learn.microsoft.com/en-us/dotnet/api/digi.geometry.spatial.classes.vector3d 'DiGi\.Geometry\.Spatial\.Classes\.Vector3D')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.idictionary-2 'System\.Collections\.Generic\.IDictionary\`2')
 
 The outward unit normal of each receiving surface, by the `GuidReference` string of its component \([SolarReceiverNormals\(this BuildingModel\)](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Query.SolarReceiverNormals(thisDiGi.Analytical.Building.Classes.BuildingModel) 'DiGi\.GIS\.Analytical\.Solar\.Query\.SolarReceiverNormals\(this DiGi\.Analytical\.Building\.Classes\.BuildingModel\)')\)\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_).weather'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).weather'></a>
 
 `weather` [DiGi\.Weather\.Classes\.Weather](https://learn.microsoft.com/en-us/dotnet/api/digi.weather.classes.weather 'DiGi\.Weather\.Classes\.Weather')
 
 The weather series; an EPW file is passed as is\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_).shadingSolverOptions'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).shadingSolverOptions'></a>
 
 `shadingSolverOptions` [DiGi\.Solar\.Classes\.ShadingSolverOptions](https://learn.microsoft.com/en-us/dotnet/api/digi.solar.classes.shadingsolveroptions 'DiGi\.Solar\.Classes\.ShadingSolverOptions')
 
 The solver options \([SolarShadingSolverOptions\(\)](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Create.SolarShadingSolverOptions() 'DiGi\.GIS\.Analytical\.Solar\.Create\.SolarShadingSolverOptions\(\)')\); their time series is replaced by the reference hours\.
 
-<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_).log'></a>
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).log'></a>
 
 `log` [System\.Action&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.action-1 'System\.Action\`1')[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.action-1 'System\.Action\`1')
 
 Receives one line of timings, or null\.
 
+<a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+Cancels the solve while it runs: it stops at the next sun direction, view patch or surface in work \(DiGi\-Organization/DiGi\.Solar\#17\)\.
+
 #### Returns
 [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[DiGi\.GIS\.Classes\.SurfaceSolarRadiation](https://learn.microsoft.com/en-us/dotnet/api/digi.gis.classes.surfacesolarradiation 'DiGi\.GIS\.Classes\.SurfaceSolarRadiation')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')  
 One surface per receiving surface the model holds, or null when an input is missing, the model is unstamped, the weather holds no usable hour or the solve fails\.
+
+#### Exceptions
+
+[System\.OperationCanceledException](https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception 'System\.OperationCanceledException')  
+The [cancellationToken](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken).cancellationToken 'DiGi\.GIS\.Analytical\.Solar\.Create\.SurfaceSolarRadiations\(this DiGi\.Solar\.Classes\.ShadingModel, System\.Collections\.Generic\.IDictionary\<string,DiGi\.Geometry\.Spatial\.Classes\.Vector3D\>, DiGi\.Weather\.Classes\.Weather, DiGi\.Solar\.Classes\.ShadingSolverOptions, System\.Action\<string\>, System\.Threading\.CancellationToken\)\.cancellationToken') was cancelled\.
 
 <a name='DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.Tasks.ParallelOptions)'></a>
 
 ## Create\.SurfaceSolarRadiations\(this ShadingModel, IDictionary\<string,Vector3D\>, Weather, ShadingSolverOptions, Action\<string\>, ParallelOptions\) Method
 
-Solves the solar radiation of every receiving surface of a shading model over a weather series, in the stored form, running the shading solver's and the view factors' loops over the receivers with the given parallel options \- see [SurfaceSolarRadiations\(this ShadingModel, IDictionary&lt;string,Vector3D&gt;, Weather, ShadingSolverOptions, Action&lt;string&gt;\)](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_) 'DiGi\.GIS\.Analytical\.Solar\.Create\.SurfaceSolarRadiations\(this DiGi\.Solar\.Classes\.ShadingModel, System\.Collections\.Generic\.IDictionary\<string,DiGi\.Geometry\.Spatial\.Classes\.Vector3D\>, DiGi\.Weather\.Classes\.Weather, DiGi\.Solar\.Classes\.ShadingSolverOptions, System\.Action\<string\>\)') for the method\.
+Solves the solar radiation of every receiving surface of a shading model over a weather series, in the stored form, running the shading solver's and the view factors' loops over the receivers with the given parallel options \- see [SurfaceSolarRadiations\(this ShadingModel, IDictionary&lt;string,Vector3D&gt;, Weather, ShadingSolverOptions, Action&lt;string&gt;, CancellationToken\)](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.CancellationToken) 'DiGi\.GIS\.Analytical\.Solar\.Create\.SurfaceSolarRadiations\(this DiGi\.Solar\.Classes\.ShadingModel, System\.Collections\.Generic\.IDictionary\<string,DiGi\.Geometry\.Spatial\.Classes\.Vector3D\>, DiGi\.Weather\.Classes\.Weather, DiGi\.Solar\.Classes\.ShadingSolverOptions, System\.Action\<string\>, System\.Threading\.CancellationToken\)') for the method\.
 
 A caller that solves several models at once passes them all one [System\.Threading\.Tasks\.ParallelOptions](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.paralleloptions 'System\.Threading\.Tasks\.ParallelOptions') with a shared, concurrency-limited [System\.Threading\.Tasks\.ParallelOptions\.TaskScheduler](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.paralleloptions.taskscheduler 'System\.Threading\.Tasks\.ParallelOptions\.TaskScheduler'), so their loops share the cores instead of each claiming them (DiGi-Organization/DiGi.GIS.PostgreSQL#167). The result does not depend on the options.
 
@@ -311,6 +322,11 @@ The options of the loops over the receivers \- degree, task scheduler, cancellat
 #### Returns
 [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[DiGi\.GIS\.Classes\.SurfaceSolarRadiation](https://learn.microsoft.com/en-us/dotnet/api/digi.gis.classes.surfacesolarradiation 'DiGi\.GIS\.Classes\.SurfaceSolarRadiation')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')  
 One surface per receiving surface the model holds, or null when an input is missing, the model is unstamped, the weather holds no usable hour or the solve fails\.
+
+#### Exceptions
+
+[System\.OperationCanceledException](https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception 'System\.OperationCanceledException')  
+The token of [parallelOptions](DiGi.GIS.Analytical.Solar.md#DiGi.GIS.Analytical.Solar.Create.SurfaceSolarRadiations(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,DiGi.Weather.Classes.Weather,DiGi.Solar.Classes.ShadingSolverOptions,System.Action_string_,System.Threading.Tasks.ParallelOptions).parallelOptions 'DiGi\.GIS\.Analytical\.Solar\.Create\.SurfaceSolarRadiations\(this DiGi\.Solar\.Classes\.ShadingModel, System\.Collections\.Generic\.IDictionary\<string,DiGi\.Geometry\.Spatial\.Classes\.Vector3D\>, DiGi\.Weather\.Classes\.Weather, DiGi\.Solar\.Classes\.ShadingSolverOptions, System\.Action\<string\>, System\.Threading\.Tasks\.ParallelOptions\)\.parallelOptions') was cancelled\.
 
 <a name='DiGi.GIS.Analytical.Solar.Query'></a>
 
